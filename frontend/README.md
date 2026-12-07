@@ -1,48 +1,47 @@
-# AISeeU: Multi Zone Vehicle Counting Dashboard - Prototype UI (Streamlit)
+# AISeeU: Frontend (Streamlit)
 
-Prototype front-end berbasis **mock data** untuk SRS Kelompok 15. Tidak ada backend, database, kamera,
-atau model AI sungguhan: semua angka, tabel, dan video adalah data dummy untuk keperluan demonstrasi UI.
+Antarmuka web AISeeU. Frontend ini terhubung ke backend Flask sungguhan (login, kamera, ROI, log, video MJPEG), bukan prototype data dummy lagi.
 
 ## Cara menjalankan
-```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-streamlit run app.py
-```
-Buka http://localhost:8501. Login memakai akun admin dari backend (dibuat lewat `create_admin.py`).
+
+Cara utama adalah Docker Compose dari root repository. Lihat bagian **Run with Docker** di [README utama](../README.md).
+
+Pengaturan alamat backend lewat environment variable:
+
+| Variabel | Fungsi | Default |
+|---|---|---|
+| `BACKEND_URL` | Dipakai server Streamlit untuk memanggil API | `http://localhost:5000` |
+| `PUBLIC_BACKEND_URL` | Dipakai browser untuk memuat video MJPEG | `http://localhost:5000` |
+
+Di setup Docker, `PUBLIC_BACKEND_URL` diatur di `docker-compose.yml` (`http://localhost:5001`).
 
 ## Struktur
-```
-aiseeu_streamlit/
-├── app.py                          # Login + halaman utama
+frontend/
+├── app.py # Login + halaman utama
 ├── pages/
-│   ├── 1_Dashboard.py              # Dashboard Real Time
-│   ├── 2_Setup_ROI.py              # Setup Multi ROI (canvas poligon)
-│   ├── 3_Histori_Laporan.py        # Histori & Pelaporan
-│   └── 4_Video_Source_Manager.py   # Video Source Manager & Pengaturan
-├── utils/
-│   ├── auth.py                     # Guard login (mock)
-│   └── mock_data.py                # Data dummy, frame CCTV palsu, state
-├── .streamlit/config.toml          # Tema
-├── requirements.txt
-└── README.md
-```
+│ ├── 1_Dashboard.py # Dashboard real time
+│ ├── 2_Setup_ROI.py # Setup multi ROI (gambar poligon di snapshot)
+│ ├── 3_Histori_Laporan.py # Histori, grafik, ekspor CSV
+│ └── 4_Video_Source_Manager.py # Kelola kamera dan sumber video
+├── utils/ # api.py, auth.py, style.py, zones.py
+├── .streamlit/config.toml # Tema
+└── requirements.txt
 
-## Pemetaan ke SRS
-| SRS | Implementasi |
+
+## Halaman
+
+| Halaman | File |
 |---|---|
-| 3.1 Login | `app.py` (form, validasi, pesan error) |
-| 3.2 Setup Multi ROI | `2_Setup_ROI.py` (pilih kamera, snapshot, gambar poligon, nama unik, banyak ROI, simpan, muat ulang, konfirmasi hapus sesuai 5.2) |
-| 3.3 Video Source Manager | `4_Video_Source_Manager.py` (RTSP/default, simulasi LIVE_CCTV <-> DEFAULT_LOOP, log perubahan status) |
-| 3.4 / 3.5 Deteksi & Counting | Disimulasikan: bounding box + counter per zone di `1_Dashboard.py` |
-| 3.6 Dashboard Real Time | `1_Dashboard.py` (counter dinamis per zone, badge LIVE/DEMO, FPS, CPU/GPU, auto-update) |
-| 3.7 Histori & Pelaporan | `3_Histori_Laporan.py` (filter zone/tanggal/jenis, tabel, grafik, ekspor CSV) |
-| 3.8 Pengaturan Sistem | `4_Video_Source_Manager.py` (form kamera, status kesehatan layanan) |
+| Login | `app.py` |
+| Dashboard real time (video, hitungan per zona dan jenis kendaraan) | `pages/1_Dashboard.py` |
+| Setup multi ROI | `pages/2_Setup_ROI.py` |
+| Histori dan pelaporan (filter, grafik, ekspor CSV, hapus log khusus admin) | `pages/3_Histori_Laporan.py` |
+| Video Source Manager (tambah/hapus kamera, ganti LIVE_CCTV / DEFAULT_LOOP) | `pages/4_Video_Source_Manager.py` |
+
+Deteksi dan penghitungan dilakukan di backend (`backend/ml_engine`), frontend hanya menampilkan hasilnya.
 
 ## Catatan
-- Data bersifat sementara (session): refresh browser mengembalikan data awal.
-- Pada sistem asli: komunikasi real time via WebSocket dan grafik via Apache Superset; di prototype
-  keduanya digantikan auto-refresh Streamlit dan chart bawaan.
-- Versi Streamlit dipin ke 1.38.0 karena `streamlit-drawable-canvas` belum kompatibel dengan versi lebih baru.
-  Jika canvas gagal tampil, halaman Setup ROI otomatis memakai input koordinat manual.
+
+- Login memakai akun dari backend (dibuat lewat `create_admin.py`).
+- Angka dashboard diambil dari backend tiap 2 detik; video tampil langsung dari endpoint `/feed` backend ke browser.
+- Waktu di backend UTC, frontend mengonversinya ke WIB.
