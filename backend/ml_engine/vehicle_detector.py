@@ -384,7 +384,7 @@ class VehicleDetector:
                     frame,
                     conf=self.confidence,
                     iou=0.70,
-                    imgsz=1280,
+                    imgsz=640,
                     classes=[0, 1, 2, 3],
                     max_det=300,
                     persist=True,
