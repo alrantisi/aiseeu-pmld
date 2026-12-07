@@ -4,7 +4,7 @@ import io
 import streamlit as st
 from PIL import Image
 
-from utils.api import BASE_URL, get_cameras, get_detections, get_roi, get_snapshot, reset_counter
+from utils.api import BROWSER_BASE_URL, get_cameras, get_detections, get_roi, get_snapshot, reset_counter
 from utils.auth import require_login
 from utils.style import hero, inject_style
 
@@ -170,7 +170,7 @@ if show_zones:
 st.markdown(
     '<div style="position:relative;width:100%;aspect-ratio:16/9;background:#0a0f14;'
     'border-radius:14px;overflow:hidden;margin:6px 0 4px 0">'
-    f'<img src="{BASE_URL}/api/cameras/{cam}/feed" '
+    f'<img src="{BROWSER_BASE_URL}/api/cameras/{cam}/feed" '
     'style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">'
     f"{overlay}</div>",
     unsafe_allow_html=True,

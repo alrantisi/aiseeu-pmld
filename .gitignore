@@ -13,3 +13,8 @@ backend/test_auth_access.py
 backend/test_login.py
 backend/test_session.py
 !.env.example
+.env.docker
+!.env.docker.example
+!backend/best.pt
+!backend/videos/
+!backend/videos/camera_test.mp4

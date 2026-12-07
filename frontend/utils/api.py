@@ -1,7 +1,9 @@
 import requests
 import streamlit as st
 
-BASE_URL = "http://localhost:5000"
+import os as _os
+BASE_URL = _os.getenv("BACKEND_URL", "http://localhost:5000")  # server Streamlit ke backend
+BROWSER_BASE_URL = _os.getenv("PUBLIC_BACKEND_URL", "http://localhost:5000")  # browser ke backend (video /feed)
 TIMEOUT = 10
 SESSION_COOKIE = "session"
 
