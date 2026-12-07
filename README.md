@@ -191,3 +191,60 @@ There are also admin-only endpoints for deleting cameras, deleting logs, and res
 ## Team
 
 To be added.
+
+## Run with Docker
+
+The whole stack (PostgreSQL, backend, frontend) runs with Docker Compose. The YOLO model (`backend/best.pt`) and a sample video (`backend/videos/`) are included in the repo, so a fresh clone works out of the box.
+
+### 1. Configure
+
+```bash
+cp .env.docker.example .env.docker
+```
+
+Edit `.env.docker` and set the values for:
+
+`POSTGRES_PASSWORD`, `MANAGEMENT_DATABASE_URL`, `DATA_DATABASE_URL`, `SECRET_KEY`, `YOLO_MODEL_PATH`, `YOLO_CONFIDENCE`
+
+Use only letters and digits in the database password. Characters such as `@ : / #` break the database URL. Never commit `.env.docker`.
+
+### 2. Start
+
+```bash
+docker compose --env-file .env.docker up -d --build
+docker compose --env-file .env.docker ps
+```
+
+Wait until `db` and `backend` show `healthy`.
+
+### 3. Create tables and the admin user (first run only)
+
+```bash
+docker compose --env-file .env.docker exec backend python create_tables.py
+docker compose --env-file .env.docker exec -it backend python create_admin.py
+
+
+The script asks for a password (typed twice, hidden). The username is always `admin`.
+```
+
+### 4. Open the app
+
+| Service  | URL                   |
+|----------|-----------------------|
+| Frontend | http://localhost:8502 |
+| Backend  | http://localhost:5001 |
+
+Log in as `admin` with the password you just set, then add a camera with source `DEFAULT_LOOP` and the video path `/app/videos/camera_test.mp4`.
+
+### Useful commands
+
+```bash
+docker compose --env-file .env.docker logs -f backend   # follow backend logs
+docker compose --env-file .env.docker down              # stop (data is kept)
+docker compose --env-file .env.docker down -v           # stop and DELETE the database volume
+```
+
+### Notes
+
+- The frontend has two backend addresses: `BACKEND_URL` (used by the Streamlit server) and `PUBLIC_BACKEND_URL` (used by your browser to load the live video). `PUBLIC_BACKEND_URL` defaults to `http://localhost:5001` (set in `docker-compose.yml`). If you open the app from another machine, change it there to an address that machine can reach.
+- Inference runs on CPU only (PyTorch CPU build).
