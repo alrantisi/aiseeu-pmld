@@ -40,7 +40,7 @@ PostgreSQL  :5432
 | Detection | Ultralytics YOLO, PyTorch (CPU), OpenCV headless |
 | Frontend | Python 3.12, Streamlit, pandas, streamlit-image-coordinates |
 | Database | PostgreSQL 18 |
-| Deployment | Ubuntu Server, systemd, uv |
+| Deployment | Docker Compose (recommended); Ubuntu Server, systemd, uv (manual) |
 
 ## Repository structure
 
@@ -59,15 +59,77 @@ frontend/
   requirements.txt
 ```
 
-Files intentionally **not** in the repository: `.env`, `venv/`, model files (`*.pt`), and videos (`*.mp4`). See `.gitignore`.
+Docker files: `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `docker/init-db.sql`, `.env.docker.example`.
+
+The model (`backend/best.pt`) and a sample video (`backend/videos/`) are included in the repository. Files intentionally **not** in the repository: `.env`, `.env.docker`, `venv/`. See `.gitignore`.
 
 ## Prerequisites
 
-- Ubuntu Server (tested on 26.04), PostgreSQL, [uv](https://docs.astral.sh/uv/)
-- A YOLO model file (`best.pt`) and a test video, placed manually on the server
-- Optional: Docker with mediamtx and ffmpeg to simulate an RTSP stream
+- Docker Engine and Docker Compose v2
+- Nothing else for the Docker setup: the YOLO model and a sample video are already in the repository
 
-## Installation
+The manual install (further below) additionally needs Ubuntu Server, PostgreSQL, and [uv](https://docs.astral.sh/uv/). Optional for both: Docker with mediamtx and ffmpeg to simulate an RTSP stream.
+
+## Run with Docker
+
+The whole stack (PostgreSQL, backend, frontend) runs with Docker Compose. The YOLO model (`backend/best.pt`) and a sample video (`backend/videos/`) are included in the repo, so a fresh clone works out of the box.
+
+### 1. Configure
+
+```bash
+cp .env.docker.example .env.docker
+```
+
+Edit `.env.docker` and set the values for:
+
+`POSTGRES_PASSWORD`, `MANAGEMENT_DATABASE_URL`, `DATA_DATABASE_URL`, `SECRET_KEY`, `YOLO_MODEL_PATH`, `YOLO_CONFIDENCE`
+
+Use only letters and digits in the database password. Characters such as `@ : / #` break the database URL. Never commit `.env.docker`.
+
+### 2. Start
+
+```bash
+docker compose --env-file .env.docker up -d --build
+docker compose --env-file .env.docker ps
+```
+
+Wait until `db` and `backend` show `healthy`.
+
+### 3. Create tables and the admin user (first run only)
+
+```bash
+docker compose --env-file .env.docker exec backend python create_tables.py
+docker compose --env-file .env.docker exec -it backend python create_admin.py
+
+
+The script asks for a password (typed twice, hidden). The username is always `admin`.
+```
+
+### 4. Open the app
+
+| Service  | URL                   |
+|----------|-----------------------|
+| Frontend | http://localhost:8502 |
+| Backend  | http://localhost:5001 |
+
+Log in as `admin` with the password you just set, then add a camera with source `DEFAULT_LOOP` and the video path `/app/videos/camera_test.mp4`.
+
+### Useful commands
+
+```bash
+docker compose --env-file .env.docker logs -f backend   # follow backend logs
+docker compose --env-file .env.docker down              # stop (data is kept)
+docker compose --env-file .env.docker down -v           # stop and DELETE the database volume
+```
+
+### Notes
+
+- The frontend has two backend addresses: `BACKEND_URL` (used by the Streamlit server) and `PUBLIC_BACKEND_URL` (used by your browser to load the live video). `PUBLIC_BACKEND_URL` defaults to `http://localhost:5001` (set in `docker-compose.yml`). If you open the app from another machine, change it there to an address that machine can reach.
+- Inference runs on CPU only (PyTorch CPU build).
+
+## Alternative: manual install (without Docker)
+
+Use this only if you do not want Docker. The recommended way is [Run with Docker](#run-with-docker).
 
 ### 1. Database
 
@@ -149,6 +211,10 @@ The backend service needs the environment variables `PYTHONUNBUFFERED=1` and `TO
 | 5000 | Backend API |
 | 8501 | Streamlit frontend |
 | 5432 | PostgreSQL (ideally localhost only) |
+| 5001 | Backend API (Docker setup) |
+| 8502 | Streamlit frontend (Docker setup) |
+
+The Docker setup uses 5001 and 8502 so it can run next to a manual install on the same machine.
 
 ## API overview
 
@@ -191,60 +257,3 @@ There are also admin-only endpoints for deleting cameras, deleting logs, and res
 ## Team
 
 To be added.
-
-## Run with Docker
-
-The whole stack (PostgreSQL, backend, frontend) runs with Docker Compose. The YOLO model (`backend/best.pt`) and a sample video (`backend/videos/`) are included in the repo, so a fresh clone works out of the box.
-
-### 1. Configure
-
-```bash
-cp .env.docker.example .env.docker
-```
-
-Edit `.env.docker` and set the values for:
-
-`POSTGRES_PASSWORD`, `MANAGEMENT_DATABASE_URL`, `DATA_DATABASE_URL`, `SECRET_KEY`, `YOLO_MODEL_PATH`, `YOLO_CONFIDENCE`
-
-Use only letters and digits in the database password. Characters such as `@ : / #` break the database URL. Never commit `.env.docker`.
-
-### 2. Start
-
-```bash
-docker compose --env-file .env.docker up -d --build
-docker compose --env-file .env.docker ps
-```
-
-Wait until `db` and `backend` show `healthy`.
-
-### 3. Create tables and the admin user (first run only)
-
-```bash
-docker compose --env-file .env.docker exec backend python create_tables.py
-docker compose --env-file .env.docker exec -it backend python create_admin.py
-
-
-The script asks for a password (typed twice, hidden). The username is always `admin`.
-```
-
-### 4. Open the app
-
-| Service  | URL                   |
-|----------|-----------------------|
-| Frontend | http://localhost:8502 |
-| Backend  | http://localhost:5001 |
-
-Log in as `admin` with the password you just set, then add a camera with source `DEFAULT_LOOP` and the video path `/app/videos/camera_test.mp4`.
-
-### Useful commands
-
-```bash
-docker compose --env-file .env.docker logs -f backend   # follow backend logs
-docker compose --env-file .env.docker down              # stop (data is kept)
-docker compose --env-file .env.docker down -v           # stop and DELETE the database volume
-```
-
-### Notes
-
-- The frontend has two backend addresses: `BACKEND_URL` (used by the Streamlit server) and `PUBLIC_BACKEND_URL` (used by your browser to load the live video). `PUBLIC_BACKEND_URL` defaults to `http://localhost:5001` (set in `docker-compose.yml`). If you open the app from another machine, change it there to an address that machine can reach.
-- Inference runs on CPU only (PyTorch CPU build).
