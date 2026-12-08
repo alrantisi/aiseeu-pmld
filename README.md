@@ -147,7 +147,7 @@ CREATE DATABASE pmld_data OWNER pmld_user;
 ```bash
 cd backend
 uv venv --python 3.11 venv
-uv pip install --python venv/bin/python torch torchvision --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python venv/bin/python torch torchvision --index-url [https://download.pytorch.org/whl/cpu](https://download.pytorch.org/whl/cpu)
 uv pip install --python venv/bin/python -r requirements.txt
 ```
 
@@ -256,4 +256,8 @@ There are also admin-only endpoints for deleting cameras, deleting logs, and res
 
 ## Team
 
-To be added.
+- Muhammad Arkaan Robbani S
+- Ilham Mubarok Al Rantisi
+- Maria Oktaviani Tirta Kumala D
+- Fatika Rahmawati
+- Ahza Willy Putra
